@@ -1,0 +1,4 @@
+{
+  "pathParameters": {"id": "PLAN-001"},
+  "body": {"approved": true}
+}

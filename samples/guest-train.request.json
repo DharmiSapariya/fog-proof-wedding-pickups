@@ -1,0 +1,4 @@
+{
+  "pathParameters": {"id": "G01"},
+  "body": {"train": "DEMOA"}
+}
