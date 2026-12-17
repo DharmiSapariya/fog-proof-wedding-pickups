@@ -1,0 +1,11 @@
+.env
+.env.*
+!.env.example
+.aws-sam/
+node_modules/
+__pycache__/
+.pytest_cache/
+*.py[cod]
+dist/
+.venv/
+

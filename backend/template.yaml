@@ -1,0 +1,155 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: Starter API for Lene Aa Rahe Hain
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Timeout: 5
+    MemorySize: 128
+    Environment:
+      Variables:
+        DYNAMODB_TABLE: !Ref PickupTable
+
+Resources:
+  PickupApi:
+    Type: AWS::Serverless::Api
+    Properties:
+      StageName: Prod
+      Cors:
+        AllowMethods: "'GET,POST,OPTIONS'"
+        AllowHeaders: "'Content-Type,Authorization'"
+        AllowOrigin: "'*'"
+      MethodSettings:
+        - ResourcePath: "/*"
+          HttpMethod: "*"
+          ThrottlingRateLimit: 10
+          ThrottlingBurstLimit: 20
+
+  BoardFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/
+      Handler: handlers.board.handler
+      Events:
+        Board:
+          Type: Api
+          Properties:
+            RestApiId: !Ref PickupApi
+            Path: /board
+            Method: GET
+
+  DelaysFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/
+      Handler: handlers.delays.handler
+      Events:
+        Delays:
+          Type: Api
+          Properties:
+            RestApiId: !Ref PickupApi
+            Path: /delays
+            Method: POST
+
+  ApprovePlanFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/
+      Handler: handlers.approve_plan.handler
+      Events:
+        ApprovePlan:
+          Type: Api
+          Properties:
+            RestApiId: !Ref PickupApi
+            Path: /plans/{id}/approve
+            Method: POST
+
+  DriverFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/
+      Handler: handlers.driver.handler
+      Events:
+        Driver:
+          Type: Api
+          Properties:
+            RestApiId: !Ref PickupApi
+            Path: /drivers/{id}
+            Method: GET
+
+  StartTripFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/
+      Handler: handlers.start_trip.handler
+      Events:
+        StartTrip:
+          Type: Api
+          Properties:
+            RestApiId: !Ref PickupApi
+            Path: /trips/{id}/start
+            Method: POST
+
+  TicketsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/
+      Handler: handlers.tickets.handler
+      Events:
+        Tickets:
+          Type: Api
+          Properties:
+            RestApiId: !Ref PickupApi
+            Path: /tickets
+            Method: POST
+
+  GuestTrainFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/
+      Handler: handlers.guest_train.handler
+      Events:
+        GuestTrain:
+          Type: Api
+          Properties:
+            RestApiId: !Ref PickupApi
+            Path: /guests/{id}/train
+            Method: POST
+
+  DemoReplayFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/
+      Handler: handlers.demo_replay.handler
+      Events:
+        DemoReplay:
+          Type: Api
+          Properties:
+            RestApiId: !Ref PickupApi
+            Path: /demo/replay
+            Method: POST
+
+  DemoResetFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/
+      Handler: handlers.demo_reset.handler
+      Events:
+        DemoReset:
+          Type: Api
+          Properties:
+            RestApiId: !Ref PickupApi
+            Path: /demo/reset
+            Method: POST
+
+  PickupTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: pk
+          AttributeType: S
+      KeySchema:
+        - AttributeName: pk
+          KeyType: HASH

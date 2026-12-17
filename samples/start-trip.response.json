@@ -1,0 +1,5 @@
+{
+  "message": "Trip start received by the starter stub.",
+  "tripId": "TRIP-001",
+  "status": "stub"
+}
