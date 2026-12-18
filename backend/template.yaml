@@ -235,7 +235,7 @@ Resources:
                 planId.$: "$.planId"
                 taskToken.$: "$$.Task.Token"
             TimeoutSeconds: 3600
-            ResultPath: "$.approval"
+            ResultPath: null
             Next: ApplyPlan
           ApplyPlan:
             Type: Task

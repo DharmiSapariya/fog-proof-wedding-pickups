@@ -89,6 +89,33 @@ def test_approve_with_token_sends_task_success_without_changing_state(
     ] == "token-2"
 
 
+def test_approve_applies_pending_plan_and_repeat_returns_conflict(
+    dynamodb_table, monkeypatch
+):
+    class ApplyingStepFunctionsClient:
+        def send_task_success(self, **kwargs):
+            assert kwargs == {"taskToken": "token-2", "output": "{}"}
+            apply_plan.handler({"planId": "P2"}, None)
+
+    _pending_state()
+    save_token.handler({"planId": "P2", "taskToken": "token-2"}, None)
+    monkeypatch.setattr(
+        approve_plan.boto3,
+        "client",
+        lambda service: ApplyingStepFunctionsClient(),
+    )
+
+    response = _approve("P2")
+
+    updated = read_state()
+    assert response["statusCode"] == 202
+    assert updated["currentPlan"]["id"] == "P2"
+    assert updated["pendingPlan"] is None
+
+    repeated = _approve("P2")
+    assert repeated["statusCode"] == 409
+
+
 def test_save_token_sets_two_hour_ttl_and_does_not_change_state(dynamodb_table):
     state = _pending_state()
     now = int(time.time())
