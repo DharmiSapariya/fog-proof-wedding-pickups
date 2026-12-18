@@ -56,3 +56,33 @@ def test_board_and_reset_read_and_write_seed_state(dynamodb_table):
     assert len(payload["cars"]) == 3
     assert payload["currentPlan"]["cabGuestIds"] == []
     assert payload["pendingPlan"] is None
+    assert payload["currentPlan"]["trips"] == [
+        {
+            "id": "T1",
+            "carId": "C1",
+            "guestIds": ["G01", "G02", "G03", "G04"],
+            "pickupAt": "2026-12-20T05:00:00+05:30",
+            "status": "planned",
+        },
+        {
+            "id": "T2",
+            "carId": "C2",
+            "guestIds": ["G05", "G06", "G07"],
+            "pickupAt": "2026-12-20T05:30:00+05:30",
+            "status": "planned",
+        },
+        {
+            "id": "T3",
+            "carId": "C3",
+            "guestIds": ["G08"],
+            "pickupAt": "2026-12-20T05:30:00+05:30",
+            "status": "planned",
+        },
+        {
+            "id": "T4",
+            "carId": "C1",
+            "guestIds": ["G09", "G10", "G11", "G12"],
+            "pickupAt": "2026-12-20T06:00:00+05:30",
+            "status": "planned",
+        },
+    ]
