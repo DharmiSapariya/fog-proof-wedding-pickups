@@ -100,6 +100,12 @@ Resources:
     Properties:
       CodeUri: src/
       Handler: handlers.driver.handler
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:GetItem
+              Resource: !GetAtt PickupTable.Arn
       Events:
         Driver:
           Type: Api
@@ -113,6 +119,20 @@ Resources:
     Properties:
       CodeUri: src/
       Handler: handlers.start_trip.handler
+      Environment:
+        Variables:
+          STATE_MACHINE_ARN: !Ref ApprovalStateMachine
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:PutItem
+              Resource: !GetAtt PickupTable.Arn
+            - Effect: Allow
+              Action:
+                - states:StartExecution
+              Resource: !Ref ApprovalStateMachine
       Events:
         StartTrip:
           Type: Api

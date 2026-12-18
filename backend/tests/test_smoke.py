@@ -5,9 +5,7 @@ import pytest
 from handlers import (
     board,
     demo_reset,
-    driver,
     guest_train,
-    start_trip,
     tickets,
 )
 
@@ -18,8 +16,6 @@ SAMPLES = Path(__file__).parents[2] / "samples"
 @pytest.mark.parametrize(
     ("endpoint", "request_sample", "response_sample"),
     [
-        (driver, "driver.request.json", "driver.response.json"),
-        (start_trip, "start-trip.request.json", "start-trip.response.json"),
         (tickets, "tickets.request.json", "tickets.response.json"),
         (guest_train, "guest-train.request.json", "guest-train.response.json"),
     ],

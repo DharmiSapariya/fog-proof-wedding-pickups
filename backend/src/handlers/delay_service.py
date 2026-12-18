@@ -46,6 +46,28 @@ def _delay_minutes(body):
     return minutes if 0 <= minutes <= 1440 else None
 
 
+def replace_pending_plan(current_state, guests=None):
+    guest_source = current_state["guests"] if guests is None else guests
+    guests = [dict(guest) for guest in guest_source]
+    for guest in guests:
+        guest["delayMinutes"] = int(guest.get("delayMinutes", 0))
+
+    current_plan = current_state["currentPlan"]
+    started_trips = [
+        trip for trip in current_plan["trips"] if trip.get("status") == "started"
+    ]
+    planned = plan(guests, SEED_CARS, started_trips)
+    next_version = int(current_state["version"]) + 1
+    pending_plan = {"id": f"P{next_version}", **planned}
+    updated_state = dict(current_state)
+    updated_state["guests"] = guests
+    updated_state["pendingPlan"] = pending_plan
+
+    write_state(updated_state, current_state["version"])
+    _start_execution(pending_plan["id"])
+    return pending_plan
+
+
 def apply_delay(event, by_guest):
     body = _request_body(event)
     if body is None:
@@ -90,23 +112,10 @@ def apply_delay(event, by_guest):
     for guest in matching_guests:
         guest["delayMinutes"] = delay_minutes
 
-    current_plan = current_state["currentPlan"]
-    started_trips = [
-        trip for trip in current_plan["trips"] if trip.get("status") == "started"
-    ]
-    planned = plan(guests, SEED_CARS, started_trips)
-    next_version = int(current_state["version"]) + 1
-    pending_plan = {"id": f"P{next_version}", **planned}
-    updated_state = dict(current_state)
-    updated_state["guests"] = guests
-    updated_state["pendingPlan"] = pending_plan
-
     try:
-        write_state(updated_state, current_state["version"])
+        pending_plan = replace_pending_plan(current_state, guests)
     except StateVersionConflict as error:
         return respond({"error": str(error)}, 409)
-
-    _start_execution(pending_plan["id"])
 
     return respond(
         {"delayMinutes": delay_minutes, "pendingPlan": pending_plan}
