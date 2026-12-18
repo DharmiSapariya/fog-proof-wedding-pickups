@@ -5,3 +5,9 @@ region = "ap-south-1"
 capabilities = "CAPABILITY_IAM"
 resolve_s3 = true
 confirm_changeset = true
+stack_name = "lene-aa-rahe-hain"
+s3_prefix = "lene-aa-rahe-hain"
+image_repositories = []
+
+[default.global.parameters]
+region = "ap-south-1"
