@@ -21,7 +21,6 @@ SAMPLES = Path(__file__).parents[2] / "samples"
 @pytest.mark.parametrize(
     ("endpoint", "request_sample", "response_sample"),
     [
-        (board, "board.request.json", "board.response.json"),
         (delays, "delays.request.json", "delays.response.json"),
         (approve_plan, "approve-plan.request.json", "approve-plan.response.json"),
         (driver, "driver.request.json", "driver.response.json"),
@@ -29,7 +28,6 @@ SAMPLES = Path(__file__).parents[2] / "samples"
         (tickets, "tickets.request.json", "tickets.response.json"),
         (guest_train, "guest-train.request.json", "guest-train.response.json"),
         (demo_replay, "demo-replay.request.json", "demo-replay.response.json"),
-        (demo_reset, "demo-reset.request.json", "demo-reset.response.json"),
     ],
 )
 def test_handler_returns_cors_enabled_sample(endpoint, request_sample, response_sample):
@@ -44,23 +42,17 @@ def test_handler_returns_cors_enabled_sample(endpoint, request_sample, response_
     assert payload == json.loads((SAMPLES / response_sample).read_text())
 
 
-def test_board_sample_contains_required_demo_data():
-    payload = json.loads(board.handler({}, None)["body"])
+def test_board_and_reset_read_and_write_seed_state(dynamodb_table):
+    reset_response = demo_reset.handler({}, None)
+    assert reset_response["statusCode"] == 200
+    assert json.loads(reset_response["body"]) == {"status": "reset"}
+
+    board_response = board.handler({}, None)
+    assert board_response["statusCode"] == 200
+    assert board_response["headers"]["Access-Control-Allow-Origin"] == "*"
+    payload = json.loads(board_response["body"])
+    assert payload["version"] == 1
     assert len(payload["guests"]) == 12
-    assert {guest["id"] for guest in payload["guests"] if guest["elder"]} == {
-        "G01",
-        "G06",
-        "G10",
-    }
-    assert [car["seats"] for car in payload["cars"]] == [4, 3, 3]
-    assert payload["currentPlan"] is not None
-    assert payload["pendingPlan"]["status"] == "pending"
-    planned_guests = {
-        guest_id
-        for assignment in payload["pendingPlan"]["assignments"]
-        for guest_id in assignment["guestIds"]
-    }
-    assert planned_guests == {guest["id"] for guest in payload["guests"]}
-    assert {
-        assignment["carId"] for assignment in payload["pendingPlan"]["assignments"]
-    } <= {car["id"] for car in payload["cars"]}
+    assert len(payload["cars"]) == 3
+    assert payload["currentPlan"]["cabGuestIds"] == []
+    assert payload["pendingPlan"] is None

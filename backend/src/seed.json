@@ -1,0 +1,35 @@
+{
+  "pk": "STATE",
+  "version": 1,
+  "guests": [
+    {"id": "G01", "name": "Aarav Mehta", "isElder": true, "trainNumber": "DEMOA", "scheduledArrival": "2026-12-20T05:00:00+05:30", "delayMinutes": 0},
+    {"id": "G02", "name": "Isha Kapoor", "isElder": false, "trainNumber": "DEMOA", "scheduledArrival": "2026-12-20T05:00:00+05:30", "delayMinutes": 0},
+    {"id": "G03", "name": "Kabir Shah", "isElder": false, "trainNumber": "DEMOA", "scheduledArrival": "2026-12-20T05:00:00+05:30", "delayMinutes": 0},
+    {"id": "G04", "name": "Mira Joshi", "isElder": false, "trainNumber": "DEMOA", "scheduledArrival": "2026-12-20T05:00:00+05:30", "delayMinutes": 0},
+    {"id": "G05", "name": "Neel Rao", "isElder": false, "trainNumber": "DEMOB", "scheduledArrival": "2026-12-20T05:30:00+05:30", "delayMinutes": 0},
+    {"id": "G06", "name": "Tara Nair", "isElder": true, "trainNumber": "DEMOB", "scheduledArrival": "2026-12-20T05:30:00+05:30", "delayMinutes": 0},
+    {"id": "G07", "name": "Dev Malhotra", "isElder": false, "trainNumber": "DEMOB", "scheduledArrival": "2026-12-20T05:30:00+05:30", "delayMinutes": 0},
+    {"id": "G08", "name": "Anaya Das", "isElder": false, "trainNumber": "DEMOB", "scheduledArrival": "2026-12-20T05:30:00+05:30", "delayMinutes": 0},
+    {"id": "G09", "name": "Rohan Iyer", "isElder": false, "trainNumber": "DEMOC", "scheduledArrival": "2026-12-20T06:00:00+05:30", "delayMinutes": 0},
+    {"id": "G10", "name": "Leela Menon", "isElder": true, "trainNumber": "DEMOC", "scheduledArrival": "2026-12-20T06:00:00+05:30", "delayMinutes": 0},
+    {"id": "G11", "name": "Arjun Bose", "isElder": false, "trainNumber": "DEMOC", "scheduledArrival": "2026-12-20T06:00:00+05:30", "delayMinutes": 0},
+    {"id": "G12", "name": "Sana Khanna", "isElder": false, "trainNumber": "DEMOC", "scheduledArrival": "2026-12-20T06:00:00+05:30", "delayMinutes": 0}
+  ],
+  "cars": [
+    {"id": "C1", "driverName": "Ravi Kumar", "seats": 4, "freeAt": "2026-12-20T04:30:00+05:30"},
+    {"id": "C2", "driverName": "Priya Singh", "seats": 3, "freeAt": "2026-12-20T04:30:00+05:30"},
+    {"id": "C3", "driverName": "Imran Ali", "seats": 3, "freeAt": "2026-12-20T04:30:00+05:30"}
+  ],
+  "currentPlan": {
+    "id": "P1",
+    "trips": [
+      {"id": "T1", "carId": "C1", "guestIds": ["G01", "G02", "G03", "G04"], "pickupAt": "2026-12-20T05:00:00+05:30", "status": "planned"},
+      {"id": "T2", "carId": "C2", "guestIds": ["G05", "G06", "G07"], "pickupAt": "2026-12-20T05:30:00+05:30", "status": "planned"},
+      {"id": "T3", "carId": "C3", "guestIds": ["G08", "G09", "G10"], "pickupAt": "2026-12-20T06:00:00+05:30", "status": "planned"},
+      {"id": "T4", "carId": "C1", "guestIds": ["G11", "G12"], "pickupAt": "2026-12-20T06:30:00+05:30", "status": "planned"}
+    ],
+    "cabGuestIds": [],
+    "reasons": []
+  },
+  "pendingPlan": null
+}
