@@ -50,6 +50,13 @@ Resources:
     Properties:
       CodeUri: src/
       Handler: handlers.delays.handler
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:PutItem
+              Resource: !GetAtt PickupTable.Arn
       Events:
         Delays:
           Type: Api
@@ -128,6 +135,13 @@ Resources:
     Properties:
       CodeUri: src/
       Handler: handlers.demo_replay.handler
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:PutItem
+              Resource: !GetAtt PickupTable.Arn
       Events:
         DemoReplay:
           Type: Api

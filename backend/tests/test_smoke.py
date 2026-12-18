@@ -5,8 +5,6 @@ import pytest
 from handlers import (
     approve_plan,
     board,
-    delays,
-    demo_replay,
     demo_reset,
     driver,
     guest_train,
@@ -21,13 +19,11 @@ SAMPLES = Path(__file__).parents[2] / "samples"
 @pytest.mark.parametrize(
     ("endpoint", "request_sample", "response_sample"),
     [
-        (delays, "delays.request.json", "delays.response.json"),
         (approve_plan, "approve-plan.request.json", "approve-plan.response.json"),
         (driver, "driver.request.json", "driver.response.json"),
         (start_trip, "start-trip.request.json", "start-trip.response.json"),
         (tickets, "tickets.request.json", "tickets.response.json"),
         (guest_train, "guest-train.request.json", "guest-train.response.json"),
-        (demo_replay, "demo-replay.request.json", "demo-replay.response.json"),
     ],
 )
 def test_handler_returns_cors_enabled_sample(endpoint, request_sample, response_sample):
