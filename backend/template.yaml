@@ -50,6 +50,9 @@ Resources:
     Properties:
       CodeUri: src/
       Handler: handlers.delays.handler
+      Environment:
+        Variables:
+          STATE_MACHINE_ARN: !Ref ApprovalStateMachine
       Policies:
         - Statement:
             - Effect: Allow
@@ -57,6 +60,10 @@ Resources:
                 - dynamodb:GetItem
                 - dynamodb:PutItem
               Resource: !GetAtt PickupTable.Arn
+            - Effect: Allow
+              Action:
+                - states:StartExecution
+              Resource: !Ref ApprovalStateMachine
       Events:
         Delays:
           Type: Api
@@ -70,6 +77,16 @@ Resources:
     Properties:
       CodeUri: src/
       Handler: handlers.approve_plan.handler
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:GetItem
+              Resource: !GetAtt PickupTable.Arn
+            - Effect: Allow
+              Action:
+                - states:SendTaskSuccess
+              Resource: "*"
       Events:
         ApprovePlan:
           Type: Api
@@ -135,6 +152,9 @@ Resources:
     Properties:
       CodeUri: src/
       Handler: handlers.demo_replay.handler
+      Environment:
+        Variables:
+          STATE_MACHINE_ARN: !Ref ApprovalStateMachine
       Policies:
         - Statement:
             - Effect: Allow
@@ -142,6 +162,10 @@ Resources:
                 - dynamodb:GetItem
                 - dynamodb:PutItem
               Resource: !GetAtt PickupTable.Arn
+            - Effect: Allow
+              Action:
+                - states:StartExecution
+              Resource: !Ref ApprovalStateMachine
       Events:
         DemoReplay:
           Type: Api
@@ -170,6 +194,69 @@ Resources:
             Path: /demo/reset
             Method: POST
 
+  SaveTokenFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/
+      Handler: handlers.save_token.handler
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:PutItem
+              Resource: !GetAtt PickupTable.Arn
+
+  ApplyPlanFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/
+      Handler: handlers.apply_plan.handler
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:PutItem
+              Resource: !GetAtt PickupTable.Arn
+
+  ApprovalStateMachine:
+    Type: AWS::Serverless::StateMachine
+    Properties:
+      Type: STANDARD
+      Definition:
+        StartAt: SaveToken
+        States:
+          SaveToken:
+            Type: Task
+            Resource: arn:aws:states:::lambda:invoke.waitForTaskToken
+            Parameters:
+              FunctionName: "${SaveTokenFunctionArn}"
+              Payload:
+                planId.$: "$.planId"
+                taskToken.$: "$$.Task.Token"
+            TimeoutSeconds: 3600
+            ResultPath: "$.approval"
+            Next: ApplyPlan
+          ApplyPlan:
+            Type: Task
+            Resource: arn:aws:states:::lambda:invoke
+            Parameters:
+              FunctionName: "${ApplyPlanFunctionArn}"
+              Payload:
+                planId.$: "$.planId"
+            End: true
+      DefinitionSubstitutions:
+        SaveTokenFunctionArn: !GetAtt SaveTokenFunction.Arn
+        ApplyPlanFunctionArn: !GetAtt ApplyPlanFunction.Arn
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - lambda:InvokeFunction
+              Resource:
+                - !GetAtt SaveTokenFunction.Arn
+                - !GetAtt ApplyPlanFunction.Arn
+
   PickupTable:
     Type: AWS::DynamoDB::Table
     Properties:
@@ -180,3 +267,6 @@ Resources:
       KeySchema:
         - AttributeName: pk
           KeyType: HASH
+      TimeToLiveSpecification:
+        AttributeName: ttl
+        Enabled: true

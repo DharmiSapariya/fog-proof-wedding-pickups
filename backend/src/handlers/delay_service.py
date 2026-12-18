@@ -1,11 +1,22 @@
 import json
 import math
+import os
 from pathlib import Path
+
+import boto3
 
 from planner import plan
 from state import StateVersionConflict, read_state, write_state
 
 from .responses import respond
+
+
+def _start_execution(plan_id):
+    boto3.client("stepfunctions").start_execution(
+        stateMachineArn=os.environ["STATE_MACHINE_ARN"],
+        name=plan_id,
+        input=json.dumps({"planId": plan_id}),
+    )
 
 
 SEED_CARS = json.loads(
@@ -94,6 +105,8 @@ def apply_delay(event, by_guest):
         write_state(updated_state, current_state["version"])
     except StateVersionConflict as error:
         return respond({"error": str(error)}, 409)
+
+    _start_execution(pending_plan["id"])
 
     return respond(
         {"delayMinutes": delay_minutes, "pendingPlan": pending_plan}

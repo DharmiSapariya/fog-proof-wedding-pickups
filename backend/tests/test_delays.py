@@ -19,6 +19,43 @@ def _reset():
     return read_state()
 
 
+@pytest.fixture(autouse=True)
+def mock_step_functions(monkeypatch):
+    calls = []
+
+    class StepFunctionsClient:
+        def start_execution(self, **kwargs):
+            calls.append(kwargs)
+
+    monkeypatch.setenv(
+        "STATE_MACHINE_ARN",
+        "arn:aws:states:us-east-1:123456789012:stateMachine:approval",
+    )
+    monkeypatch.setattr(
+        delay_service.boto3,
+        "client",
+        lambda service: StepFunctionsClient(),
+    )
+    return calls
+
+
+def test_delay_starts_approval_execution(dynamodb_table, mock_step_functions):
+    _reset()
+
+    response = _request(delays, {"guestId": "G01", "delayMinutes": 120})
+
+    plan_id = _payload(response)["pendingPlan"]["id"]
+    assert mock_step_functions == [
+        {
+            "stateMachineArn": (
+                "arn:aws:states:us-east-1:123456789012:stateMachine:approval"
+            ),
+            "name": plan_id,
+            "input": json.dumps({"planId": plan_id}),
+        }
+    ]
+
+
 def test_typed_delay_saves_pending_plan_without_changing_current_plan(
     dynamodb_table,
 ):
