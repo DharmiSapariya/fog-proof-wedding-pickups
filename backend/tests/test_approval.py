@@ -19,6 +19,20 @@ def _pending_state():
     return write_state(state, state["version"])
 
 
+def _pending_state_at_version(plan_id, version):
+    reset_demo({}, None)
+    state = read_state()
+    while state["version"] < version - 1:
+        state = write_state(state, state["version"])
+    state["pendingPlan"] = {
+        "id": plan_id,
+        "trips": [{"id": f"T{plan_id[1:]}"}],
+        "cabGuestIds": [],
+        "reasons": [],
+    }
+    return write_state(state, state["version"])
+
+
 class MockStepFunctionsClient:
     def __init__(self):
         self.successes = []
@@ -89,31 +103,48 @@ def test_approve_with_token_sends_task_success_without_changing_state(
     ] == "token-2"
 
 
-def test_approve_applies_pending_plan_and_repeat_returns_conflict(
+def test_approve_p14_moves_version_14_state_to_current_and_repeat_conflicts(
     dynamodb_table, monkeypatch
 ):
     class ApplyingStepFunctionsClient:
         def send_task_success(self, **kwargs):
             assert kwargs == {"taskToken": "token-2", "output": "{}"}
-            apply_plan.handler({"planId": "P2"}, None)
+            apply_plan.handler({"planId": "P14"}, None)
 
-    _pending_state()
-    save_token.handler({"planId": "P2", "taskToken": "token-2"}, None)
+    state = _pending_state_at_version("P14", 14)
+    assert state["version"] == 14
+    save_token.handler({"planId": "P14", "taskToken": "token-2"}, None)
     monkeypatch.setattr(
         approve_plan.boto3,
         "client",
         lambda service: ApplyingStepFunctionsClient(),
     )
 
-    response = _approve("P2")
+    response = _approve("P14")
 
     updated = read_state()
     assert response["statusCode"] == 202
-    assert updated["currentPlan"]["id"] == "P2"
+    assert updated["version"] == 15
+    assert updated["currentPlan"]["id"] == "P14"
     assert updated["pendingPlan"] is None
 
-    repeated = _approve("P2")
+    repeated = _approve("P14")
     assert repeated["statusCode"] == 409
+
+
+def test_demo_reset_produces_version_15_seed_state_from_version_14(
+    dynamodb_table,
+):
+    _pending_state_at_version("P14", 14)
+
+    response = reset_demo({}, None)
+
+    state = read_state()
+    assert response["statusCode"] == 200
+    assert state["version"] == 15
+    assert state["currentPlan"]["id"] == "P1"
+    assert state["pendingPlan"] is None
+    assert _approve("P14")["statusCode"] == 409
 
 
 def test_save_token_sets_two_hour_ttl_and_does_not_change_state(dynamodb_table):
