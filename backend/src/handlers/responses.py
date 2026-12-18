@@ -1,4 +1,5 @@
 import json
+from decimal import Decimal
 
 
 BOARD = {
@@ -56,9 +57,15 @@ CORS_HEADERS = {
 }
 
 
-def respond(payload):
+def _json_default(value):
+    if isinstance(value, Decimal):
+        return int(value) if value % 1 == 0 else float(value)
+    raise TypeError(f"Object of type {type(value).__name__} is not JSON serializable")
+
+
+def respond(payload, status_code=200):
     return {
-        "statusCode": 200,
+        "statusCode": status_code,
         "headers": CORS_HEADERS,
-        "body": json.dumps(payload),
+        "body": json.dumps(payload, default=_json_default),
     }

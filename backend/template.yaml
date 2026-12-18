@@ -31,6 +31,12 @@ Resources:
     Properties:
       CodeUri: src/
       Handler: handlers.board.handler
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:GetItem
+              Resource: !GetAtt PickupTable.Arn
       Events:
         Board:
           Type: Api
@@ -135,6 +141,13 @@ Resources:
     Properties:
       CodeUri: src/
       Handler: handlers.demo_reset.handler
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:PutItem
+              Resource: !GetAtt PickupTable.Arn
       Events:
         DemoReset:
           Type: Api
