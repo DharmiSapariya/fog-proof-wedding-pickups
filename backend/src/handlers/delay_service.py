@@ -95,6 +95,7 @@ def replace_pending_plan(
         _start_execution(pending_plan["id"])
     except Exception as error:
         rollback_state = dict(saved_state)
+        rollback_state["guests"] = current_state["guests"]
         rollback_state["pendingPlan"] = current_state.get("pendingPlan")
         try:
             write_state(rollback_state, saved_state["version"])
