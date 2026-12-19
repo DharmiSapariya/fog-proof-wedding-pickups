@@ -25,6 +25,8 @@
   "pendingPlan": {
     "id": "PLAN-001",
     "status": "pending",
+    "edited": false,
+    "needsReplan": false,
     "assignments": [
       {"carId": "C1", "guestIds": ["G01", "G02", "G03", "G04"], "station": "Central Station"},
       {"carId": "C2", "guestIds": ["G05", "G06", "G07"], "station": "Central Station"},

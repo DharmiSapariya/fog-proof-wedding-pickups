@@ -17,7 +17,7 @@ Resources:
     Properties:
       StageName: Prod
       Cors:
-        AllowMethods: "'GET,POST,OPTIONS'"
+        AllowMethods: "'GET,POST,PUT,OPTIONS'"
         AllowHeaders: "'Content-Type,Authorization'"
         AllowOrigin: "'*'"
       MethodSettings:
@@ -70,6 +70,53 @@ Resources:
           Properties:
             RestApiId: !Ref PickupApi
             Path: /delays
+            Method: POST
+
+  EditPlanFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/
+      Handler: handlers.edit_plan.handler
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:PutItem
+              Resource: !GetAtt PickupTable.Arn
+      Events:
+        EditPlan:
+          Type: Api
+          Properties:
+            RestApiId: !Ref PickupApi
+            Path: /plans/{id}
+            Method: PUT
+
+  ReplanFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/
+      Handler: handlers.replan.handler
+      Environment:
+        Variables:
+          STATE_MACHINE_ARN: !Ref ApprovalStateMachine
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:PutItem
+              Resource: !GetAtt PickupTable.Arn
+            - Effect: Allow
+              Action:
+                - states:StartExecution
+              Resource: !Ref ApprovalStateMachine
+      Events:
+        Replan:
+          Type: Api
+          Properties:
+            RestApiId: !Ref PickupApi
+            Path: /plans/replan
             Method: POST
 
   ApprovePlanFunction:
