@@ -1,6 +1,6 @@
 from state import StateVersionConflict, read_state, write_state
 
-from .delay_service import replace_pending_plan
+from .delay_service import ApprovalExecutionError, replace_pending_plan
 from .responses import respond
 
 
@@ -31,5 +31,7 @@ def handler(event, context):
             write_state(updated_state, state["version"])
     except StateVersionConflict as error:
         return respond({"error": str(error)}, 409)
+    except ApprovalExecutionError as error:
+        return respond({"error": str(error)}, 502)
 
     return respond({"status": "started"})

@@ -11,6 +11,10 @@ from state import StateVersionConflict, read_state, write_state
 from .responses import respond
 
 
+class ApprovalExecutionError(Exception):
+    pass
+
+
 def _start_execution(plan_id):
     boto3.client("stepfunctions").start_execution(
         stateMachineArn=os.environ["STATE_MACHINE_ARN"],
@@ -46,11 +50,21 @@ def _delay_minutes(body):
     return minutes if 0 <= minutes <= 1440 else None
 
 
-def replace_pending_plan(current_state, guests=None):
+def replace_pending_plan(current_state, guests=None, force=False):
     guest_source = current_state["guests"] if guests is None else guests
     guests = [dict(guest) for guest in guest_source]
     for guest in guests:
         guest["delayMinutes"] = int(guest.get("delayMinutes", 0))
+
+    updated_state = dict(current_state)
+    updated_state["guests"] = guests
+    existing_pending = current_state.get("pendingPlan")
+    if existing_pending and existing_pending.get("edited") and not force:
+        pending_plan = dict(existing_pending)
+        pending_plan["needsReplan"] = True
+        updated_state["pendingPlan"] = pending_plan
+        write_state(updated_state, current_state["version"])
+        return pending_plan
 
     current_plan = current_state["currentPlan"]
     started_trips = [
@@ -58,13 +72,29 @@ def replace_pending_plan(current_state, guests=None):
     ]
     planned = plan(guests, SEED_CARS, started_trips)
     next_version = int(current_state["version"]) + 1
-    pending_plan = {"id": f"P{next_version}", **planned}
-    updated_state = dict(current_state)
-    updated_state["guests"] = guests
+    pending_plan = {
+        "id": f"P{next_version}",
+        **planned,
+        "edited": False,
+        "needsReplan": False,
+    }
     updated_state["pendingPlan"] = pending_plan
 
-    write_state(updated_state, current_state["version"])
-    _start_execution(pending_plan["id"])
+    saved_state = write_state(updated_state, current_state["version"])
+    try:
+        _start_execution(pending_plan["id"])
+    except Exception as error:
+        rollback_state = dict(saved_state)
+        rollback_state["pendingPlan"] = current_state.get("pendingPlan")
+        try:
+            write_state(rollback_state, saved_state["version"])
+        except StateVersionConflict as conflict:
+            raise ApprovalExecutionError(
+                "Could not start approval execution; state changed concurrently"
+            ) from conflict
+        raise ApprovalExecutionError(
+            "Could not start approval execution; previous pending plan restored"
+        ) from error
     return pending_plan
 
 
@@ -116,6 +146,8 @@ def apply_delay(event, by_guest):
         pending_plan = replace_pending_plan(current_state, guests)
     except StateVersionConflict as error:
         return respond({"error": str(error)}, 409)
+    except ApprovalExecutionError as error:
+        return respond({"error": str(error)}, 502)
 
     return respond(
         {"delayMinutes": delay_minutes, "pendingPlan": pending_plan}
