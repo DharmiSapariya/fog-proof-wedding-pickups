@@ -13,6 +13,8 @@ Parameters:
   LlmModelId:
     Type: String
     Default: gemini-2.5-flash
+  DestinationStation:
+    Type: String
 
 Globals:
   Function:
@@ -138,6 +140,39 @@ Resources:
             RestApiId: !Ref PickupApi
             Path: /plans/replan
             Method: POST
+
+  LiveTrainCheckFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/
+      Handler: handlers.live_train_checks.handler
+      Timeout: 60
+      Environment:
+        Variables:
+          DESTINATION_STATION: !Ref DestinationStation
+          STATE_MACHINE_ARN: !Ref ApprovalStateMachine
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:PutItem
+              Resource: !GetAtt PickupTable.Arn
+            - Effect: Allow
+              Action:
+                - states:StartExecution
+              Resource: !Ref ApprovalStateMachine
+            - Effect: Allow
+              Action:
+                - ssm:GetParameter
+              Resource: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/lene/railradar-key
+      Events:
+        LiveTrainCheck:
+          Type: Schedule
+          Properties:
+            Name: !Sub "${AWS::StackName}-live-train-checks"
+            Schedule: rate(10 minutes)
+            State: DISABLED
 
   ApprovePlanFunction:
     Type: AWS::Serverless::Function

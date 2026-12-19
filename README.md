@@ -79,6 +79,72 @@ To deploy with the default rules-only behavior, keep `ModelProvider=none`.
 Model fallback can be enabled on deployment with, for example,
 `--parameter-overrides ModelProvider=gemini LlmModelId=gemini-2.5-flash`.
 
+## Live train checks
+
+The scheduled RailRadar check is disabled by default and checks each distinct,
+non-demo train every 10 minutes when enabled. The free plan has 500 requests per
+month, so leave the schedule disabled except when actively testing. Deploy with
+the wedding station code, for example `DestinationStation=NDLS`. Store the
+RailRadar API key as a SecureString at `/lene/railradar-key`; the scheduled
+function reads it from SSM and does not log the key or API response:
+
+```bash
+aws ssm put-parameter \
+  --name /lene/railradar-key \
+  --type SecureString \
+  --value '<RailRadar key>' \
+  --overwrite \
+  --region ap-south-1
+
+cd backend
+sam build
+sam deploy --guided --parameter-overrides DestinationStation=NDLS
+```
+
+To test without enabling recurring requests, use the DynamoDB console to change
+one guest's `trainNumber` in the `STATE` item's `guests` list to a real running
+train and set that guest's `delayMinutes` to `0`. Find the Lambda's deployed
+name, then invoke it once manually:
+
+```bash
+FUNCTION_NAME=$(aws cloudformation describe-stack-resources \
+  --stack-name '<stack-name>' \
+  --logical-resource-id LiveTrainCheckFunction \
+  --query 'StackResources[0].PhysicalResourceId' \
+  --output text \
+  --region ap-south-1)
+aws lambda invoke \
+  --function-name "$FUNCTION_NAME" \
+  --cli-binary-format raw-in-base64-out \
+  --payload '{}' \
+  /tmp/live-train-check.json \
+  --region ap-south-1
+```
+
+Inspect `GET /board` for the guest's updated `delayMinutes` and compare it with
+RailRadar's destination station arrival delay. To force an API error, temporarily
+use a non-existent train number for that guest, invoke the Lambda again, and
+confirm the delay remains unchanged while `warnings` gains an entry. A mocked
+API/SSM test suite is available with
+`python -m pytest tests/test_live_train_checks.py` from `backend/`.
+
+The EventBridge rule is named `<stack-name>-live-train-checks`. Find its current
+state with:
+
+```bash
+aws events list-rules \
+  --name-prefix '<stack-name>-live-train-checks' \
+  --region ap-south-1
+```
+
+Enable the rule only when you want scheduled checks, and disable it again after
+testing to limit RailRadar requests:
+
+```bash
+aws events enable-rule --name '<stack-name>-live-train-checks' --region ap-south-1
+aws events disable-rule --name '<stack-name>-live-train-checks' --region ap-south-1
+```
+
 ## Deploy to AWS
 
 Create or select an AWS account and configure credentials locally. Deploy the SAM stack in Mumbai (`ap-south-1`):
