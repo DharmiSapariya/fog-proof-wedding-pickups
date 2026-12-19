@@ -1,4 +1,4 @@
-# Lene Aa Rahe Hain
+# fog-proof-wedding-pickups
 
 A hackathon starter for coordinating wedding guest pickups when fog delays trains. This repository contains API and interface stubs only; planning, approval, messaging, AI, and persistence workflows are not implemented.
 
