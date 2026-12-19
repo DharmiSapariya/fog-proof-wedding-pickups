@@ -401,6 +401,12 @@ Done when:
 
 - BE can follow the setup steps without asking questions.
 
+
+| PUT /plans/{id} | {"trips":[{"id","carId","guestIds","pickupAt"}],"cabGuestIds":[]} | {"pendingPlan":{},"warnings":[]}; 409 if not the pending plan; 400 on a hard error |
+| POST /plans/replan | none | new pendingPlan (discards edits), new plan id |
+
+Edit rules: the pending plan keeps its id when edited. Edited plans are never overwritten by automatic replans; they get needsReplan = true instead.
+
 ## If you fall behind
 
 Cut in this order: Polly, ticket reading (issue 16), live train checks (issue 17), Hindi model message (keep the template). Never cut the planner, approval or driver page. Cedar is left out on purpose.
