@@ -152,6 +152,85 @@ def test_missing_delay_minutes_returns_400(dynamodb_table):
     assert "error" in _payload(response)
 
 
+def test_message_delay_is_parsed_and_added_to_response_reasons(
+    dynamodb_table, monkeypatch
+):
+    _reset()
+    monkeypatch.setattr(
+        delay_service,
+        "read_delay",
+        lambda message: {
+            "delayMinutes": 180,
+            "note": "Range reported; using the upper value of 3 ghante (180 minutes).",
+        },
+    )
+
+    response = _request(
+        delays,
+        {"guestId": "G01", "message": "train 2-3 ghante late hai"},
+    )
+
+    result = _payload(response)
+    assert response["statusCode"] == 200
+    assert result["delayMinutes"] == 180
+    assert "upper value" in result["note"]
+    assert result["note"] in result["pendingPlan"]["reasons"]
+
+
+def test_clarification_does_not_change_state(dynamodb_table, monkeypatch):
+    state = _reset()
+    monkeypatch.setattr(
+        delay_service,
+        "read_delay",
+        lambda message: {
+            "needsClarification": True,
+            "question": "Kitne minute late?",
+        },
+    )
+
+    response = _request(
+        delays, {"guestId": "G01", "message": "late ho jayega"}
+    )
+
+    assert response["statusCode"] == 200
+    assert _payload(response) == {
+        "needsClarification": True,
+        "question": "Kitne minute late?",
+    }
+    assert read_state() == state
+
+
+def test_message_over_300_characters_returns_400(dynamodb_table):
+    response = _request(
+        delays,
+        {"guestId": "G01", "message": "a" * 301},
+    )
+
+    assert response["statusCode"] == 400
+    assert "error" in _payload(response)
+
+
+def test_typed_delay_ignores_message(dynamodb_table, monkeypatch):
+    _reset()
+    monkeypatch.setattr(
+        delay_service,
+        "read_delay",
+        lambda message: pytest.fail("message must be ignored"),
+    )
+
+    response = _request(
+        delays,
+        {
+            "guestId": "G01",
+            "delayMinutes": 120,
+            "message": "a" * 301,
+        },
+    )
+
+    assert response["statusCode"] == 200
+    assert _payload(response)["delayMinutes"] == 120
+
+
 def test_unknown_replay_train_returns_404(dynamodb_table):
     _reset()
 

@@ -8,6 +8,7 @@ import boto3
 from planner import plan
 from state import StateVersionConflict, read_state, write_state
 
+from ai.delay_reader import MAX_MESSAGE_LENGTH, read_delay
 from .responses import respond
 
 
@@ -50,7 +51,9 @@ def _delay_minutes(body):
     return minutes if 0 <= minutes <= 1440 else None
 
 
-def replace_pending_plan(current_state, guests=None, force=False):
+def replace_pending_plan(
+    current_state, guests=None, force=False, extra_reasons=None
+):
     guest_source = current_state["guests"] if guests is None else guests
     guests = [dict(guest) for guest in guest_source]
     for guest in guests:
@@ -62,6 +65,11 @@ def replace_pending_plan(current_state, guests=None, force=False):
     if existing_pending and existing_pending.get("edited") and not force:
         pending_plan = dict(existing_pending)
         pending_plan["needsReplan"] = True
+        if extra_reasons:
+            pending_plan["reasons"] = [
+                *pending_plan.get("reasons", []),
+                *extra_reasons,
+            ]
         updated_state["pendingPlan"] = pending_plan
         write_state(updated_state, current_state["version"])
         return pending_plan
@@ -71,6 +79,8 @@ def replace_pending_plan(current_state, guests=None, force=False):
         trip for trip in current_plan["trips"] if trip.get("status") == "started"
     ]
     planned = plan(guests, SEED_CARS, started_trips)
+    if extra_reasons:
+        planned["reasons"].extend(extra_reasons)
     next_version = int(current_state["version"]) + 1
     pending_plan = {
         "id": f"P{next_version}",
@@ -103,7 +113,24 @@ def apply_delay(event, by_guest):
     if body is None:
         return respond({"error": "Request body must be a JSON object"}, 400)
 
-    delay_minutes = _delay_minutes(body)
+    delay_note = None
+    if "delayMinutes" not in body and "message" in body:
+        message = body["message"]
+        if not isinstance(message, str):
+            return respond({"error": "message must be a string"}, 400)
+        if len(message) > MAX_MESSAGE_LENGTH:
+            return respond(
+                {"error": "message must be 300 characters or fewer"},
+                400,
+            )
+        delay_report = read_delay(message)
+        if delay_report.get("needsClarification"):
+            return respond(delay_report)
+        delay_minutes = delay_report["delayMinutes"]
+        delay_note = delay_report["note"]
+    else:
+        delay_minutes = _delay_minutes(body)
+
     if delay_minutes is None:
         return respond(
             {"error": "delayMinutes must be a whole number between 0 and 1440"},
@@ -143,12 +170,17 @@ def apply_delay(event, by_guest):
         guest["delayMinutes"] = delay_minutes
 
     try:
-        pending_plan = replace_pending_plan(current_state, guests)
+        pending_plan = replace_pending_plan(
+            current_state,
+            guests,
+            extra_reasons=[delay_note] if delay_note else None,
+        )
     except StateVersionConflict as error:
         return respond({"error": str(error)}, 409)
     except ApprovalExecutionError as error:
         return respond({"error": str(error)}, 502)
 
-    return respond(
-        {"delayMinutes": delay_minutes, "pendingPlan": pending_plan}
-    )
+    result = {"delayMinutes": delay_minutes, "pendingPlan": pending_plan}
+    if delay_note:
+        result["note"] = delay_note
+    return respond(result)

@@ -51,6 +51,34 @@ npm run build
 
 GitHub Actions runs these checks for pull requests and pushes to `main`. CI uses read-only repository permissions and does not deploy.
 
+## Delay messages
+
+`POST /delays` accepts either a numeric `delayMinutes` or a `message`. The
+message parser handles English, Hindi, and Hinglish locally; unclear messages
+ask for the delay in minutes without changing pickup state. Model fallback is
+disabled by default (`MODEL_PROVIDER=none`), so the rules-only path works
+without an API key.
+
+To enable Strands model fallback, set the Lambda environment variables
+`MODEL_PROVIDER` to `gemini` or `openai` and `LLM_MODEL_ID` to a model supported
+by that provider. These are set through the SAM parameters `ModelProvider` and
+`LlmModelId`. Store the provider API key as a SecureString SSM parameter named
+`/lene/llm-key`; the Delays function has permission to read only that parameter.
+The model is called only when local rules cannot understand a message.
+
+Run the focused tests and build with:
+
+```bash
+cd backend
+python -m pytest tests/test_delay_reader.py tests/test_delays.py
+sam validate --lint
+sam build
+```
+
+To deploy with the default rules-only behavior, keep `ModelProvider=none`.
+Model fallback can be enabled on deployment with, for example,
+`--parameter-overrides ModelProvider=gemini LlmModelId=gemini-2.5-flash`.
+
 ## Deploy to AWS
 
 Create or select an AWS account and configure credentials locally. Deploy the SAM stack in Mumbai (`ap-south-1`):

@@ -2,6 +2,18 @@ AWSTemplateFormatVersion: "2010-09-09"
 Transform: AWS::Serverless-2016-10-31
 Description: Starter API for Lene Aa Rahe Hain
 
+Parameters:
+  ModelProvider:
+    Type: String
+    Default: none
+    AllowedValues:
+      - none
+      - gemini
+      - openai
+  LlmModelId:
+    Type: String
+    Default: gemini-2.5-flash
+
 Globals:
   Function:
     Runtime: python3.12
@@ -50,9 +62,13 @@ Resources:
     Properties:
       CodeUri: src/
       Handler: handlers.delays.handler
+      MemorySize: 512
+      Timeout: 29
       Environment:
         Variables:
           STATE_MACHINE_ARN: !Ref ApprovalStateMachine
+          MODEL_PROVIDER: !Ref ModelProvider
+          LLM_MODEL_ID: !Ref LlmModelId
       Policies:
         - Statement:
             - Effect: Allow
@@ -64,6 +80,10 @@ Resources:
               Action:
                 - states:StartExecution
               Resource: !Ref ApprovalStateMachine
+            - Effect: Allow
+              Action:
+                - ssm:GetParameter
+              Resource: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/lene/llm-key
       Events:
         Delays:
           Type: Api
