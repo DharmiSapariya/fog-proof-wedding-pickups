@@ -1,4 +1,4 @@
 {
   "pathParameters": {"id": "G01"},
-  "body": {"train": "DEMOA"}
+  "body": {"trainNumber": "12345", "date": "2026-12-21"}
 }

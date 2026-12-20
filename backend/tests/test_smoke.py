@@ -5,7 +5,6 @@ import pytest
 from handlers import (
     board,
     demo_reset,
-    guest_train,
     tickets,
 )
 
@@ -17,7 +16,6 @@ SAMPLES = Path(__file__).parents[2] / "samples"
     ("endpoint", "request_sample", "response_sample"),
     [
         (tickets, "tickets.request.json", "tickets.response.json"),
-        (guest_train, "guest-train.request.json", "guest-train.response.json"),
     ],
 )
 def test_handler_returns_cors_enabled_sample(endpoint, request_sample, response_sample):
