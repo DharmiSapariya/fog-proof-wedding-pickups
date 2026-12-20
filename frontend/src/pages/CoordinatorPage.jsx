@@ -18,6 +18,7 @@ export default function CoordinatorPage() {
   const [problem, setProblem] = useState(null)
   const [applying, setApplying] = useState(null)
   const [success, setSuccess] = useState('')
+  const [unsavedPlanEdits, setUnsavedPlanEdits] = useState(false)
   const [confirmReset, setConfirmReset] = useState(false)
   const cancelButton = useRef(null)
   const resetButton = useRef(null)
@@ -184,13 +185,15 @@ export default function CoordinatorPage() {
               board={board}
               refresh={refresh}
               onError={setProblem}
+              onDirtyChange={setUnsavedPlanEdits}
             />
           )}
           <PlanComparison
-            key={board.pendingPlan?.id ?? 'no-proposal'}
+            key={`comparison-${board.pendingPlan?.id ?? 'no-proposal'}`}
             board={board}
             applying={activeApproval}
             busy={busy}
+            unsavedEdits={unsavedPlanEdits}
             onApprove={approve}
           />
           <Replay

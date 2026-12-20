@@ -67,6 +67,12 @@ export const api = {
     apiRequest(`/drivers/${encodeURIComponent(id)}`, { signal }),
   delay: (guestId, delayMinutes) => post('/delays', { guestId, delayMinutes }),
   approve: (id) => post(`/plans/${encodeURIComponent(id)}/approve`),
+  editPlan: (id, body) =>
+    apiRequest(`/plans/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      body: JSON.stringify(body),
+    }),
+  replan: () => post('/plans/replan'),
   start: (id) => post(`/trips/${encodeURIComponent(id)}/start`),
   replay: (trainNumber, delayMinutes) =>
     post('/demo/replay', { trainNumber, delayMinutes }),

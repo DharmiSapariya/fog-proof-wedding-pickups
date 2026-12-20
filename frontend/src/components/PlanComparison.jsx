@@ -43,7 +43,13 @@ export function CabAlert({ plan, board, pending = false }) {
     </section>
   )
 }
-export default function PlanComparison({ board, applying, busy, onApprove }) {
+export default function PlanComparison({
+  board,
+  applying,
+  busy,
+  unsavedEdits = false,
+  onApprove,
+}) {
   const [confirm, setConfirm] = useState(false)
   const changes = board.pendingPlan
     ? board.guests.filter((g) =>
@@ -117,12 +123,6 @@ export default function PlanComparison({ board, applying, busy, onApprove }) {
               </div>
             )}
             <CabAlert plan={board.pendingPlan} board={board} pending />
-            {board.pendingPlan.needsReplan && (
-              <p className="feedback error" role="alert">
-                New delay information arrived after this plan was edited. Use
-                Replan in the edit panel above, then approve the new plan.
-              </p>
-            )}
             <div className="approval-area">
               {confirm && (
                 <p>
@@ -136,7 +136,12 @@ export default function PlanComparison({ board, applying, busy, onApprove }) {
               </p>
               <button
                 className="button primary"
-                disabled={busy || !!applying || board.pendingPlan.needsReplan}
+                disabled={
+                  busy ||
+                  !!applying ||
+                  board.pendingPlan.needsReplan ||
+                  unsavedEdits
+                }
                 onClick={() =>
                   confirm ? (setConfirm(false), onApprove()) : setConfirm(true)
                 }
