@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { api, apiRequest } from '../api'
+import { useEffect, useState } from 'react'
+import { api } from '../api'
 import { formatTime } from '../format'
 import Art from './Art'
 export function FogReport({ board }) {
@@ -24,39 +24,53 @@ export function FogReport({ board }) {
     </section>
   )
 }
-export function EditPlan({ board, refresh, onError }) {
+export function EditPlan({ board, refresh, onError, onDirtyChange }) {
   const p = board.pendingPlan,
     [draft, setDraft] = useState(null),
+    [original, setOriginal] = useState(null),
     [warnings, setWarnings] = useState([]),
     [confirm, setConfirm] = useState(false),
     [busy, setBusy] = useState(false)
+  const hasUnsavedChanges =
+    !!draft && JSON.stringify(draft) !== JSON.stringify(original)
+  const canSave =
+    hasUnsavedChanges &&
+    draft.trips.every((trip) => /^\d{2}:\d{2}$/.test(trip.pickupAt.slice(11, 16)))
+  useEffect(() => {
+    onDirtyChange(hasUnsavedChanges)
+  }, [hasUnsavedChanges, onDirtyChange])
+
   async function save(replan) {
     setBusy(true)
+    onError(null)
     try {
-      const result = await apiRequest(
-        replan ? '/plans/replan' : '/plans/' + p.id,
-        replan
-          ? { method: 'POST' }
-          : {
-              method: 'PUT',
-              body: JSON.stringify({
-                trips: draft.trips.map(({ id, carId, pickupAt, guestIds }) => ({
-                  id,
-                  carId,
-                  pickupAt,
-                  guestIds,
-                })),
-                cabGuestIds: draft.cabGuestIds,
-              }),
-            },
-      )
+      const result = replan
+        ? await api.replan()
+        : await api.editPlan(p.id, {
+            trips: draft.trips.map(({ id, carId, pickupAt, guestIds }) => ({
+              id,
+              carId,
+              guestIds,
+              pickupAt,
+            })),
+            cabGuestIds: draft.cabGuestIds,
+          })
       setWarnings(result.warnings || [])
       setDraft(null)
+      setOriginal(null)
       setConfirm(false)
       await refresh()
     } catch (e) {
-      onError(e)
-      if (e.status === 409) await refresh()
+      if (e.status === 409) {
+        setDraft(null)
+        setOriginal(null)
+        onError(
+          new Error('The plan changed. The latest board has been reloaded.'),
+        )
+        await refresh()
+      } else {
+        onError(e)
+      }
     } finally {
       setBusy(false)
     }
@@ -68,84 +82,175 @@ export function EditPlan({ board, refresh, onError }) {
     })
     next.cabGuestIds = next.cabGuestIds.filter((g) => g !== id)
     if (to === 'cab') next.cabGuestIds.push(id)
-    else next.trips.find((t) => t.id === to).guestIds.push(id)
+    else next.trips.find((t) => t.id === to)?.guestIds.push(id)
     setDraft(next)
+  }
+  function setPickupTime(id, time) {
+    setDraft((current) => ({
+      ...current,
+      trips: current.trips.map((trip) =>
+        trip.id === id
+          ? {
+              ...trip,
+              pickupAt: `${trip.pickupAt.slice(0, 10)}T${time}:00+05:30`,
+            }
+          : trip,
+      ),
+    }))
+  }
+  function startEditing() {
+    const copy = structuredClone(p)
+    setOriginal(copy)
+    setDraft(structuredClone(copy))
+  }
+  function requestReplan() {
+    if (hasUnsavedChanges || p.edited) setConfirm(true)
+    else save(true)
   }
   return (
     <section className="edit-panel">
       {p.edited && <strong>Edited proposal · {p.id}</strong>}
       {p.needsReplan && (
-        <div>
-          A newer delay arrived while you were editing. Your edits were kept.
-          <button onClick={() => setConfirm(true)}>Replan</button>
-          {confirm && (
-            <p>
-              Replanning discards your edits. Continue?{' '}
-              <button disabled={busy} onClick={() => save(true)}>
-                Continue
-              </button>
-              <button onClick={() => setConfirm(false)}>Cancel</button>
-            </p>
-          )}
+        <div className="feedback warning" role="status">
+          <p>Delays changed, replan?</p>
+          <button
+            className="button secondary"
+            disabled={busy}
+            onClick={requestReplan}
+          >
+            Replan
+          </button>
         </div>
       )}
       {draft ? (
         <>
           <h3>Edit proposal</h3>
-          {board.guests.map((g) => {
-            const trip = draft.trips.find((t) => t.guestIds.includes(g.id))
-            return (
-              <label key={g.id}>
-                {g.name}
-                <select
-                  disabled={busy || trip?.status === 'started'}
-                  value={trip?.id || 'cab'}
-                  onChange={(e) => move(g.id, e.target.value)}
-                >
-                  {draft.trips.map((t) => {
-                    const full =
-                      t.guestIds.length >=
-                      board.cars.find((c) => c.id === t.carId).seats
-                    return (
-                      <option
-                        key={t.id}
-                        value={t.id}
-                        disabled={
-                          t.id !== trip?.id && (full || t.status === 'started')
-                        }
-                      >
-                        {t.carId} · {formatTime(t.pickupAt)}{' '}
-                        {full ? '· Full' : ''}
-                      </option>
-                    )
-                  })}
-                  <option value="cab">Book a cab</option>
-                </select>
+          <div className="edit-plan-times">
+            {draft.trips.map((trip) => (
+              <label key={trip.id}>
+                {trip.carId} pickup time
+                <input
+                  type="time"
+                  required
+                  value={trip.pickupAt.slice(11, 16)}
+                  disabled={busy || trip.status === 'started'}
+                  onChange={(event) =>
+                    setPickupTime(trip.id, event.target.value)
+                  }
+                />
               </label>
-            )
-          })}
+            ))}
+          </div>
+          <div className="edit-plan-guests">
+            {board.guests.map((g) => {
+              const trip = draft.trips.find((t) => t.guestIds.includes(g.id))
+              return (
+                <label key={g.id}>
+                  {g.name}
+                  <select
+                    disabled={busy || trip?.status === 'started'}
+                    value={trip?.id || 'cab'}
+                    onChange={(e) => move(g.id, e.target.value)}
+                  >
+                    {draft.trips.map((t) => {
+                      const full =
+                        t.guestIds.length >=
+                        board.cars.find((c) => c.id === t.carId).seats
+                      return (
+                        <option
+                          key={t.id}
+                          value={t.id}
+                          disabled={
+                            t.id !== trip?.id &&
+                            (full || t.status === 'started')
+                          }
+                        >
+                          {t.carId} · {formatTime(t.pickupAt)}{' '}
+                          {full ? '· Full' : ''}
+                        </option>
+                      )
+                    })}
+                    <option value="cab">Book a cab</option>
+                  </select>
+                </label>
+              )
+            })}
+          </div>
+          <div className="edit-plan-actions">
+            <button
+              className="button primary"
+              disabled={busy || !canSave}
+              onClick={() => save(false)}
+            >
+              {busy ? 'Saving…' : 'Save changes'}
+            </button>
+            <button
+              className="button secondary"
+              disabled={busy}
+              onClick={requestReplan}
+            >
+              Replan
+            </button>
+            <button
+              className="button"
+              disabled={busy}
+              onClick={() => {
+                setDraft(null)
+                setOriginal(null)
+                setConfirm(false)
+              }}
+            >
+              Cancel
+            </button>
+          </div>
+        </>
+      ) : (
+        <div className="edit-plan-actions">
+          <button className="button secondary" onClick={startEditing}>
+            Edit proposal
+          </button>
+          {!p.needsReplan && (
+            <button
+              className="button secondary"
+              disabled={busy}
+              onClick={requestReplan}
+            >
+              Replan
+            </button>
+          )}
+        </div>
+      )}
+      {confirm && (
+        <div className="replan-confirm" role="group">
+          <p>Replanning discards your edits. Continue?</p>
           <button
             className="button primary"
             disabled={busy}
-            onClick={() => save(false)}
+            onClick={() => save(true)}
           >
-            Save changes
+            Continue
           </button>
-          <button className="button" onClick={() => setDraft(null)}>
-            Cancel
+          <button
+            className="button secondary"
+            disabled={busy}
+            onClick={() => setConfirm(false)}
+          >
+            Keep editing
           </button>
-        </>
-      ) : (
-        <button
-          className="button secondary"
-          onClick={() => setDraft(structuredClone(p))}
-        >
-          Edit proposal
-        </button>
+        </div>
       )}
-      {warnings.map((w) => (
-        <p key={w}>{w}</p>
-      ))}
+      {!!warnings.length && (
+        <div className="feedback warning" role="status">
+          <div>
+            <strong>Plan warnings</strong>
+            <ul>
+              {warnings.map((warning, index) => (
+                <li key={`${warning}-${index}`}>{warning}</li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      )}
     </section>
   )
 }

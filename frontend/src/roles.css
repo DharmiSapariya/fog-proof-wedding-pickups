@@ -460,6 +460,11 @@ dd {
 .applying {
   color: var(--warning);
 }
+.warning {
+  color: #80600a;
+  background: #fff3c4;
+  border-color: #e7cf78;
+}
 .text-button {
   display: inline-flex;
   gap: 7px;
@@ -1840,6 +1845,42 @@ details {
 }
 .edit-panel select {
   margin: 5px 0;
+}
+.edit-plan-times,
+.edit-plan-guests {
+  display: grid;
+  gap: 12px;
+  margin: 18px 0;
+}
+.edit-plan-times {
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+}
+.edit-plan-guests label,
+.edit-plan-times label {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.edit-plan-guests select,
+.edit-plan-times input {
+  width: 100%;
+  margin: 0;
+}
+.edit-plan-actions,
+.replan-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.replan-confirm {
+  margin-top: 16px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.replan-confirm p {
+  flex-basis: 100%;
 }
 .coordinator-page summary {
   cursor: pointer;
