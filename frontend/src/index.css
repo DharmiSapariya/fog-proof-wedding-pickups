@@ -1,0 +1,124 @@
+@import "@fontsource/inter/400.css";
+@import "@fontsource/inter/500.css";
+@import "@fontsource/inter/600.css";
+@import "@fontsource/inter/700.css";
+@import "@fontsource/noto-sans-devanagari/400.css";
+@import "@fontsource/noto-sans-devanagari/600.css";
+@import "tailwindcss";
+
+@font-face { font-family: "Bricolage Grotesque"; src: url("/fonts/BricolageGrotesque-Regular.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Bricolage Grotesque"; src: url("/fonts/BricolageGrotesque-Medium.ttf") format("truetype"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Bricolage Grotesque"; src: url("/fonts/BricolageGrotesque-SemiBold.ttf") format("truetype"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Bricolage Grotesque"; src: url("/fonts/BricolageGrotesque-Bold.ttf") format("truetype"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Bricolage Grotesque"; src: url("/fonts/BricolageGrotesque-ExtraBold.ttf") format("truetype"); font-weight: 800; font-display: swap; }
+@font-face { font-family: "Farro"; src: url("/fonts/Farro-Regular.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Farro"; src: url("/fonts/Farro-Medium.ttf") format("truetype"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Farro"; src: url("/fonts/Farro-Bold.ttf") format("truetype"); font-weight: 700; font-display: swap; }
+
+@theme {
+  --color-beige: #F3EBDD;
+  --color-beige-2: #EADFCB;
+  --color-paper: #FBF7EE;
+  --color-ink: #3A2F2B;
+  --color-ink-soft: #6B5A52;
+  --color-cocoa: #4B3A34;
+  --color-marigold: #F7CF8A;
+  --color-rose: #EBC1BF;
+  --color-sage: #CBD8BE;
+  --color-mist: #D6DEE3;
+  --color-peach: #F5D8BC;
+  --color-mauve: #D9C9DC;
+  --color-clay: #A94E3A;
+
+  --font-display: "Bricolage Grotesque", system-ui, sans-serif;
+  --font-sans: Inter, "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
+  --font-kicker: Farro, system-ui, sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
+  overflow-x: clip;
+}
+
+body {
+  position: relative;
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  background: linear-gradient(180deg, #F3EBDD 0%, #F3EBDD 60%, #EFE3CF 100%);
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: clip;
+}
+
+/* Paper grain, sits under the fog and the page */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.06;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+#root {
+  position: relative;
+  z-index: 1;
+}
+
+button, a { -webkit-tap-highlight-color: transparent; }
+
+:focus-visible {
+  outline: 2px solid var(--color-cocoa);
+  outline-offset: 2px;
+}
+
+/* Ticket: two half-circle notches cut by mask, perforation drawn by .ticket-perf */
+.ticket-mask {
+  --notch-y: 72%;
+  -webkit-mask:
+    radial-gradient(circle 10px at 0 var(--notch-y), transparent 98%, #000) 0 0 / 100% 100% no-repeat,
+    radial-gradient(circle 10px at 100% var(--notch-y), transparent 98%, #000) 0 0 / 100% 100% no-repeat;
+  -webkit-mask-composite: source-in;
+  mask:
+    radial-gradient(circle 10px at 0 var(--notch-y), transparent 98%, #000) 0 0 / 100% 100% no-repeat,
+    radial-gradient(circle 10px at 100% var(--notch-y), transparent 98%, #000) 0 0 / 100% 100% no-repeat;
+  mask-composite: intersect;
+}
+
+/* Hanging ornaments */
+@keyframes sway {
+  from { transform: rotate(-1.8deg); }
+  to { transform: rotate(1.8deg); }
+}
+@keyframes float {
+  from { transform: translateY(0); }
+  to { transform: translateY(-8px); }
+}
+@keyframes glow-pulse {
+  0%, 100% { opacity: 0.7; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.08); }
+}
+@keyframes fog-a { from { transform: translateX(-10%); } to { transform: translateX(0); } }
+@keyframes fog-b { from { transform: translateX(0); } to { transform: translateX(-10%); } }
+@keyframes fog-c { from { transform: translateY(0); } to { transform: translateY(24px); } }
+
+.fx-sway { transform-origin: top center; animation: sway 6.5s ease-in-out infinite alternate; }
+.fx-float { animation: float 5s ease-in-out infinite alternate; }
+.hover-sway:hover { transform-origin: top center; animation: sway 1.4s ease-in-out 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
