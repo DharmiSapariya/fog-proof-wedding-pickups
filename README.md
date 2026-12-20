@@ -338,10 +338,6 @@ PLAN.md      Build plan and spec
 - Real road travel times instead of a fixed 30 minutes
 - More weddings, more stations
 
-## 🤖 AI tools used
-
-- **GitHub Copilot** (coding agent and code review) wrote much of the code from issue prompts. Everything was reviewed, tested live and deployed by the team.
-- **Claude (Anthropic)** helped with planning, issue prompts, debugging and documentation.
 
 ## 👥 Team
 
