@@ -261,6 +261,13 @@ Resources:
     Properties:
       CodeUri: src/
       Handler: handlers.guest_train.handler
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:PutItem
+              Resource: !GetAtt PickupTable.Arn
       Events:
         GuestTrain:
           Type: Api
