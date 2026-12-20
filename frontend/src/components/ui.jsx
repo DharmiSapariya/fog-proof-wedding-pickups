@@ -7,7 +7,7 @@ import { buttonClass } from './buttonClass'
 export function LinkButton({ to, variant, size, className, children, ...rest }) {
   const cls = buttonClass({ variant, size, className })
   if (to.startsWith('#')) {
-    return <a href={to} className={cls} {...rest}>{children}</a>
+    return <Link to={to} className={cls} {...rest}>{children}</Link>
   }
   return <Link to={to} className={cls} {...rest}>{children}</Link>
 }

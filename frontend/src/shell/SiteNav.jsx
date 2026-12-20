@@ -58,19 +58,19 @@ export default function SiteNav() {
   return (
     <header className="sticky top-0 z-50 flex h-20 w-full items-center border-b border-ink/5 bg-beige/90 backdrop-blur">
       <div className="mx-auto flex w-full max-w-[1200px] items-center justify-between px-5 md:px-6">
-        <a ref={brandRef} href="#top" className="font-display text-[22px] font-bold text-ink">
+        <Link ref={brandRef} to="#top" className="font-display text-[22px] font-bold text-ink">
           Lene Aa Rahe Hain
-        </a>
+        </Link>
 
         <nav aria-label="Primary" className="hidden lg:block">
           <ul className="flex flex-row gap-8">
             {items.map((item) => (
               <li key={item.name}>
-                <a href={item.href} aria-label={item.name}>
+                <Link to={item.href} aria-label={item.name}>
                   <TextRoll className="text-sm font-semibold uppercase tracking-wide text-ink" hoverColorClassName="text-clay">
                     {item.name}
                   </TextRoll>
-                </a>
+                </Link>
               </li>
             ))}
           </ul>
@@ -127,13 +127,13 @@ export default function SiteNav() {
             <ul className="mt-6 flex flex-col gap-1">
               {items.map((item) => (
                 <li key={item.name}>
-                  <a
-                    href={item.href}
+                  <Link
+                    to={item.href}
                     onClick={() => setMenuOpen(false)}
                     className="block rounded-xl px-3 py-3 text-sm font-semibold uppercase tracking-wide text-ink transition-colors hover:bg-cocoa/5"
                   >
                     {item.name}
-                  </a>
+                  </Link>
                 </li>
               ))}
             </ul>
