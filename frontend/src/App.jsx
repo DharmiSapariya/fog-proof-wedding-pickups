@@ -2,7 +2,7 @@ import './roles.css'
 import FogProvider from './components/FogProvider'
 import FogLayer from './components/FogLayer'
 import Landing from './pages/Landing'
-import { Link, HashRouter, Route, Routes, useParams } from 'react-router-dom'
+import { Link, BrowserRouter, Route, Routes, useParams } from 'react-router-dom'
 import AppShell from './components/AppShell'
 import GuestPage from './pages/GuestPage'
 import CoordinatorPage from './pages/CoordinatorPage'
@@ -10,7 +10,7 @@ import DriverPage from './pages/DriverPage'
 
 export default function App() {
   return (
-    <HashRouter>
+    <BrowserRouter>
       <FogProvider><FogLayer/><Routes>
         <Route path="/" element={<Landing/>}/>
         <Route element={<AppShell />}>
@@ -32,7 +32,7 @@ export default function App() {
           />
         </Route>
       </Routes></FogProvider>
-    </HashRouter>
+    </BrowserRouter>
   )
 }
 

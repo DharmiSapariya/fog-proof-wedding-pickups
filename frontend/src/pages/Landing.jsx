@@ -10,7 +10,6 @@ import Highlighter from '../components/Highlighter'
 import TypingAnimation from '../components/TypingAnimation'
 import CountUp from '../components/CountUp'
 import { Card, Kicker, LinkButton, Reveal } from '../components/ui'
-import { Link } from 'react-router-dom'
 import { useFogDensity } from '../hooks/useFogDensity'
 import SiteNav from '../shell/SiteNav'
 import Footer from '../shell/Footer'
@@ -90,12 +89,12 @@ export default function Landing() {
 
   return (
     <>
-      <Link
-        to="#main"
+      <a
+        href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-full focus:bg-cocoa focus:px-5 focus:py-3 focus:text-sm focus:font-semibold focus:text-paper"
       >
         Skip to content
-      </Link>
+      </a>
       <SiteNav />
 
       <main id="main">
