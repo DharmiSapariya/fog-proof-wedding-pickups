@@ -31,7 +31,7 @@ cp .env.example .env
 npm run dev
 ```
 
-Set `VITE_API_URL` in `frontend/.env` to the API base URL when connecting a deployed API. The frontend routes are placeholders and do not yet make API calls.
+Set `VITE_API_URL` in `frontend/.env` to the API base URL when connecting a deployed API. Set `VITE_USE_SAMPLES=true` to run the frontend against built-in sample data with no backend.
 
 ## Validate and build
 
