@@ -10,7 +10,7 @@ A serverless pickup scheduler with deterministic planning, coordinator approval,
 
 **Built for [Winter Hacks](https://wemakedevs.org/aws/winter)**  
 WeMakeDevs Bharat Builds Tour · In collaboration with AWS Builder Center  
-December 17–20, 2026 · Built by **Venkat and Dharmi**
+December 17–20, 2026 · Built by **[Venkat](https://github.com/Luffy-nani)** and **[Dharmi](https://github.com/DharmiSapariya)**
 
 [Live application](https://fog-proof-wedding-pickups.amplify.app/) · [Local setup](#run-locally) · [Architecture](#system-architecture) · [API](#api-reference)
 
@@ -384,4 +384,4 @@ The next development priorities are coordinator authentication, real journey-tim
 
 ---
 
-**Venkat & Dharmi** · Built for **Winter Hacks**, WeMakeDevs × AWS Builder Center.
+Built by **[Venkat](https://github.com/Luffy-nani)** and **[Dharmi](https://github.com/DharmiSapariya)** · Built for **Winter Hacks**, WeMakeDevs × AWS Builder Center.
