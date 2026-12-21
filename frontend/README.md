@@ -1,16 +1,16 @@
-# React + Vite
+# Pickup screens
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+The React frontend has three role views: guest updates, coordinator review, and driver jobs. The landing page introduces the problem and links to each role.
 
-Currently, two official plugins are available:
+Follow [the root README](../README.md#run-it-locally) for the local sample or [the setup guide](../docs/setup.md) for a connected backend.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+```bash
+npm run dev       # development server
+npm run lint      # Oxlint
+npm run build     # production bundle in dist/
+npm run preview   # preview the production bundle
+```
 
-## React Compiler
+Sample mode is controlled by `VITE_USE_SAMPLES=true`. It uses in-memory state and prepared planning fixtures. Reloading the page resets it; navigate between roles within the same tab.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+`src/pages/` contains the screens, `src/api.js` selects the API mode, and `src/mock-api.js` implements the local sample. Production hosting must rewrite application routes to `index.html`.
